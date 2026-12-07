@@ -1,0 +1,6 @@
+novari:
+    flyt:
+        security:
+            external:
+                paths: /api/fskyss/**
+                source-application: FSKYSS
