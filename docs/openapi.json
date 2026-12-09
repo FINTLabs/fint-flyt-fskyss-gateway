@@ -1,0 +1,807 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "description": "External API for receiving FSkyss school transport instances in Flyt.",
+    "title": "Flyt FSkyss Gateway API",
+    "version": "v1"
+  },
+  "tags": [
+    {
+      "description": "Receive FSkyss instances and retrieve case status.",
+      "name": "Instances"
+    }
+  ],
+  "paths": {
+    "/api/fskyss/instances": {
+      "post": {
+        "description": "Receives an FSkyss instance and maps it to a Flyt instance.",
+        "operationId": "createFskyssInstance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FskyssInstance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Instance accepted for processing."
+          },
+          "400": {
+            "description": "Invalid instance payload."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "413": {
+            "description": "Request is too large."
+          },
+          "422": {
+            "description": "Instance was rejected: validation error, or no active integration for it."
+          },
+          "500": {
+            "description": "File upload or other system error. Send the instance again later."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Submit instance",
+        "tags": [
+          "Instances"
+        ]
+      }
+    },
+    "/api/fskyss/instances/{sourceApplicationInstanceId}/status": {
+      "get": {
+        "description": "Returns the archive case id for an FSkyss instance when a Flyt case exists.",
+        "operationId": "getCaseStatus",
+        "parameters": [
+          {
+            "description": "The `instance_id` the instance was sent with.",
+            "example": 123456789,
+            "in": "path",
+            "name": "sourceApplicationInstanceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseStatus"
+                }
+              }
+            },
+            "description": "Case status found."
+          },
+          "401": {
+            "description": "Missing or invalid bearer token, or a token from another client."
+          },
+          "404": {
+            "description": "No archived case: the instance is unknown, still in progress, or failed."
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Get case status",
+        "tags": [
+          "Instances"
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Address": {
+        "type": "object",
+        "description": "Postal address.",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City.",
+            "example": "Bergen"
+          },
+          "postal_code": {
+            "type": "string",
+            "description": "Postal code.",
+            "example": "5003"
+          },
+          "street_address": {
+            "type": "string",
+            "description": "Street address.",
+            "example": "Storgata 1"
+          }
+        },
+        "required": [
+          "city",
+          "postal_code",
+          "street_address"
+        ]
+      },
+      "CaseStatus": {
+        "type": "object",
+        "description": "Status for a source application instance.",
+        "properties": {
+          "archiveCaseId": {
+            "type": "string",
+            "description": "Archive case id for the Flyt case.",
+            "example": "2026/456"
+          }
+        },
+        "required": [
+          "archiveCaseId"
+        ]
+      },
+      "CorrespondenceParty": {
+        "type": "object",
+        "description": "Correspondence party, a person or an organization.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name.",
+            "example": "Vestland fylkeskommune"
+          },
+          "org_number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Organization number, for an organization.",
+            "example": "821311632"
+          },
+          "ssn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "National identity number, for a person."
+          },
+          "type": {
+            "type": "string",
+            "description": "Party type.",
+            "example": "organization"
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ]
+      },
+      "Document": {
+        "type": "object",
+        "description": "Document with Base64 content.",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Document category.",
+            "example": "document"
+          },
+          "content_base64": {
+            "type": "string",
+            "description": "File content, Base64-encoded.",
+            "example": "Zm9v"
+          },
+          "direction": {
+            "type": "string",
+            "description": "Document direction.",
+            "example": "inbound"
+          },
+          "file_name": {
+            "type": "string",
+            "description": "File name.",
+            "example": "legeerklaering-ola-nordmann.pdf"
+          },
+          "mime_type": {
+            "type": "string",
+            "description": "Media type of the file.",
+            "example": "application/pdf"
+          },
+          "title": {
+            "type": "string",
+            "description": "Document title.",
+            "example": "Legeerklaering - 2024/2025"
+          }
+        },
+        "required": [
+          "category",
+          "content_base64",
+          "direction",
+          "file_name",
+          "mime_type",
+          "title"
+        ]
+      },
+      "FskyssInstance": {
+        "type": "object",
+        "description": "FSkyss school transport order with one document that is mapped to a Flyt instance.",
+        "properties": {
+          "correspondence_parties": {
+            "type": "array",
+            "description": "Correspondence parties for the archive record.",
+            "items": {
+              "$ref": "#/components/schemas/CorrespondenceParty"
+            }
+          },
+          "document": {
+            "$ref": "#/components/schemas/Document",
+            "description": "The document to archive."
+          },
+          "guardians": {
+            "type": "array",
+            "description": "The student's guardians.",
+            "items": {
+              "$ref": "#/components/schemas/Guardian"
+            }
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "FSkyss instance id. Used as source application instance id in Flyt.",
+            "example": "123456789"
+          },
+          "order": {
+            "$ref": "#/components/schemas/Order",
+            "description": "The school transport order."
+          },
+          "order_parts": {
+            "type": "array",
+            "description": "Order parts, one per transport route.",
+            "items": {
+              "$ref": "#/components/schemas/OrderPart"
+            }
+          },
+          "school": {
+            "$ref": "#/components/schemas/School",
+            "description": "The student's school."
+          },
+          "school_class": {
+            "$ref": "#/components/schemas/SchoolClass",
+            "description": "The student's school class."
+          },
+          "student": {
+            "$ref": "#/components/schemas/Student",
+            "description": "The student the order is for."
+          },
+          "upload": {
+            "$ref": "#/components/schemas/Upload",
+            "description": "Who uploaded the document, and how to archive it."
+          },
+          "version": {
+            "type": "string",
+            "description": "Payload version.",
+            "example": "1"
+          }
+        },
+        "required": [
+          "correspondence_parties",
+          "document",
+          "guardians",
+          "instance_id",
+          "order",
+          "order_parts",
+          "school",
+          "school_class",
+          "student",
+          "upload",
+          "version"
+        ]
+      },
+      "Guardian": {
+        "type": "object",
+        "description": "Guardian of the student.",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/Address",
+            "description": "Home address."
+          },
+          "birth_date": {
+            "type": "string",
+            "description": "Birth date as `ddMMyy`.",
+            "example": "170384"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Email address.",
+            "example": "kari.nordmann@example.com"
+          },
+          "first_name": {
+            "type": "string",
+            "description": "First name.",
+            "example": "Kari"
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Full name.",
+            "example": "Kari Nordmann"
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Last name.",
+            "example": "Nordmann"
+          },
+          "middle_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Middle name."
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Phone number.",
+            "example": "99887766"
+          },
+          "role": {
+            "type": "string",
+            "description": "Guardian role.",
+            "example": "guardian1"
+          },
+          "ssn": {
+            "type": "string",
+            "description": "National identity number (fødselsnummer).",
+            "example": "12345678902"
+          }
+        },
+        "required": [
+          "address",
+          "birth_date",
+          "first_name",
+          "full_name",
+          "last_name",
+          "role",
+          "ssn"
+        ]
+      },
+      "Municipality": {
+        "type": "object",
+        "description": "Municipality.",
+        "properties": {
+          "county_number": {
+            "type": "string",
+            "description": "County number.",
+            "example": "46"
+          },
+          "municipality_number": {
+            "type": "string",
+            "description": "Municipality number.",
+            "example": "4601"
+          },
+          "name": {
+            "type": "string",
+            "description": "Municipality name.",
+            "example": "Bergen"
+          }
+        },
+        "required": [
+          "county_number",
+          "municipality_number",
+          "name"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "description": "School transport order.",
+        "properties": {
+          "case_reference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Reference to an existing case.",
+            "example": "2024/1234"
+          },
+          "decision_reason": {
+            "type": "string",
+            "description": "Reason for the decision.",
+            "example": "Avstand over 4 km"
+          },
+          "from_date": {
+            "type": "string",
+            "description": "First day of the order.",
+            "example": "2024-08-19"
+          },
+          "is_county_decision": {
+            "type": "string",
+            "description": "Whether the county decided the order: `true` or `false`.",
+            "example": "true"
+          },
+          "is_municipal_decision": {
+            "type": "string",
+            "description": "Whether the municipality decided the order: `true` or `false`.",
+            "example": "false"
+          },
+          "is_shared_custody": {
+            "type": "string",
+            "description": "Whether the guardians share custody: `true` or `false`.",
+            "example": "false"
+          },
+          "is_urgent_temporary": {
+            "type": "string",
+            "description": "Whether the order is urgent and temporary: `true` or `false`.",
+            "example": "false"
+          },
+          "order_id": {
+            "type": "string",
+            "description": "Order id in FSkyss.",
+            "example": "112617"
+          },
+          "requirements": {
+            "type": "array",
+            "description": "Special transport requirements.",
+            "example": [
+              "Rullestol"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "school_year": {
+            "type": "string",
+            "description": "School year the order starts in.",
+            "example": "2024"
+          },
+          "status": {
+            "type": "string",
+            "description": "Order status.",
+            "example": "Approved"
+          },
+          "to_date": {
+            "type": "string",
+            "description": "Last day of the order.",
+            "example": "2025-06-20"
+          }
+        },
+        "required": [
+          "decision_reason",
+          "from_date",
+          "is_county_decision",
+          "is_municipal_decision",
+          "is_shared_custody",
+          "is_urgent_temporary",
+          "order_id",
+          "requirements",
+          "school_year",
+          "status",
+          "to_date"
+        ]
+      },
+      "OrderPart": {
+        "type": "object",
+        "description": "One transport route in an order.",
+        "properties": {
+          "approval_status": {
+            "type": "string",
+            "description": "Approval status of the route.",
+            "example": "approved"
+          },
+          "decision_type": {
+            "type": "string",
+            "description": "Who decided the route.",
+            "example": "county"
+          },
+          "destination_name": {
+            "type": "string",
+            "description": "Where the route ends.",
+            "example": "Bergen katedralskole - Hovedinngang"
+          },
+          "from_date": {
+            "type": "string",
+            "description": "First day of the route.",
+            "example": "2024-08-19"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Address",
+            "description": "Where the route starts."
+          },
+          "origin_alias": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name of the origin.",
+            "example": "Hjemme"
+          },
+          "origin_type": {
+            "type": "string",
+            "description": "Origin type.",
+            "example": "primary"
+          },
+          "to_date": {
+            "type": "string",
+            "description": "Last day of the route.",
+            "example": "2025-06-20"
+          },
+          "transport": {
+            "$ref": "#/components/schemas/Transport",
+            "description": "Means of transport on the route."
+          }
+        },
+        "required": [
+          "approval_status",
+          "decision_type",
+          "destination_name",
+          "from_date",
+          "origin",
+          "origin_type",
+          "to_date",
+          "transport"
+        ]
+      },
+      "School": {
+        "type": "object",
+        "description": "School.",
+        "properties": {
+          "is_private": {
+            "type": "string",
+            "description": "Whether the school is private: `true` or `false`.",
+            "example": "false"
+          },
+          "is_special": {
+            "type": "string",
+            "description": "Whether the school is a special school: `true` or `false`.",
+            "example": "false"
+          },
+          "municipality": {
+            "$ref": "#/components/schemas/Municipality",
+            "description": "Municipality the school is in."
+          },
+          "name": {
+            "type": "string",
+            "description": "School name.",
+            "example": "Bergen katedralskole"
+          },
+          "organisation_name": {
+            "type": "string",
+            "description": "Organization that owns the school.",
+            "example": "Vestland fylkeskommune"
+          },
+          "school_number": {
+            "type": "string",
+            "description": "School number.",
+            "example": "12345"
+          },
+          "school_type": {
+            "type": "string",
+            "description": "School type.",
+            "example": "VGS"
+          },
+          "vigo_id": {
+            "type": "string",
+            "description": "School id in VIGO.",
+            "example": "1201019"
+          }
+        },
+        "required": [
+          "is_private",
+          "is_special",
+          "municipality",
+          "name",
+          "organisation_name",
+          "school_number",
+          "school_type",
+          "vigo_id"
+        ]
+      },
+      "SchoolClass": {
+        "type": "object",
+        "description": "School class.",
+        "properties": {
+          "class_name": {
+            "type": "string",
+            "description": "Class name.",
+            "example": "VG2B"
+          },
+          "grade_level": {
+            "type": "string",
+            "description": "Grade level.",
+            "example": "12"
+          }
+        },
+        "required": [
+          "class_name",
+          "grade_level"
+        ]
+      },
+      "Student": {
+        "type": "object",
+        "description": "Student.",
+        "properties": {
+          "address": {
+            "$ref": "#/components/schemas/Address",
+            "description": "Home address."
+          },
+          "birth_date": {
+            "type": "string",
+            "description": "Birth date as `ddMMyy`.",
+            "example": "190784"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Email address."
+          },
+          "first_name": {
+            "type": "string",
+            "description": "First name.",
+            "example": "Ola"
+          },
+          "full_name": {
+            "type": "string",
+            "description": "Full name.",
+            "example": "Ola Nordmann"
+          },
+          "last_name": {
+            "type": "string",
+            "description": "Last name.",
+            "example": "Nordmann"
+          },
+          "middle_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Middle name."
+          },
+          "municipality_number": {
+            "type": "string",
+            "description": "Municipality number of the home address.",
+            "example": "4601"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Phone number."
+          },
+          "ssn": {
+            "type": "string",
+            "description": "National identity number (fødselsnummer).",
+            "example": "12345678901"
+          },
+          "student_id": {
+            "type": "string",
+            "description": "Student id in FSkyss.",
+            "example": "87891"
+          }
+        },
+        "required": [
+          "address",
+          "birth_date",
+          "first_name",
+          "full_name",
+          "last_name",
+          "municipality_number",
+          "ssn",
+          "student_id"
+        ]
+      },
+      "Transport": {
+        "type": "object",
+        "description": "Means of transport on a route. Each value is `true` or `false`.",
+        "properties": {
+          "uses_boat": {
+            "type": "string",
+            "description": "Boat.",
+            "example": "false"
+          },
+          "uses_ferry": {
+            "type": "string",
+            "description": "Ferry.",
+            "example": "false"
+          },
+          "uses_mass_transit": {
+            "type": "string",
+            "description": "Public transport.",
+            "example": "false"
+          },
+          "uses_self": {
+            "type": "string",
+            "description": "Own transport.",
+            "example": "false"
+          },
+          "uses_self_shuttle": {
+            "type": "string",
+            "description": "Own transport to a connecting transport.",
+            "example": "false"
+          },
+          "uses_taxi": {
+            "type": "string",
+            "description": "Taxi.",
+            "example": "true"
+          },
+          "uses_taxi_shuttle": {
+            "type": "string",
+            "description": "Taxi to a connecting transport.",
+            "example": "false"
+          },
+          "uses_train": {
+            "type": "string",
+            "description": "Train.",
+            "example": "false"
+          }
+        },
+        "required": [
+          "uses_boat",
+          "uses_ferry",
+          "uses_mass_transit",
+          "uses_self",
+          "uses_self_shuttle",
+          "uses_taxi",
+          "uses_taxi_shuttle",
+          "uses_train"
+        ]
+      },
+      "Upload": {
+        "type": "object",
+        "description": "Upload details.",
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "description": "Document type.",
+            "example": "Legeerklaering"
+          },
+          "duplicate_handling": {
+            "type": "string",
+            "description": "How to handle a duplicate document.",
+            "example": "reject_if_duplicate"
+          },
+          "store_in_secure_zone": {
+            "type": "string",
+            "description": "Whether to store the document in the secure zone: `true` or `false`.",
+            "example": "true"
+          },
+          "uploaded_at": {
+            "type": "string",
+            "description": "When the document was uploaded.",
+            "example": "2024-11-15T09:32:00Z"
+          },
+          "uploaded_by": {
+            "type": "string",
+            "description": "Who uploaded the document.",
+            "example": "saksbehandler@vestlandfk.no"
+          },
+          "uploaded_by_identifier": {
+            "type": "string",
+            "description": "Identifier of the uploader.",
+            "example": "OLNO"
+          }
+        },
+        "required": [
+          "document_type",
+          "duplicate_handling",
+          "store_in_secure_zone",
+          "uploaded_at",
+          "uploaded_by",
+          "uploaded_by_identifier"
+        ]
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  }
+}
