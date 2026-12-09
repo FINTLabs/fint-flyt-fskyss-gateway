@@ -4,3 +4,17 @@ novari:
             external:
                 paths: /api/fskyss/**
                 source-application: FSKYSS
+            # Swagger UI under /api, so only exact routes may be public. SwaggerAccessTest fails if the UI needs another.
+            public-paths:
+                - /api/fskyss/instances/swagger-ui
+                - /api/fskyss/instances/swagger-ui/index.html
+                - /api/fskyss/instances/swagger-ui/index.css
+                - /api/fskyss/instances/swagger-ui/swagger-ui.css
+                - /api/fskyss/instances/swagger-ui/swagger-ui-bundle.js
+                - /api/fskyss/instances/swagger-ui/swagger-ui-standalone-preset.js
+                - /api/fskyss/instances/swagger-ui/swagger-initializer.js
+                - /api/fskyss/instances/swagger-ui/favicon-16x16.png
+                - /api/fskyss/instances/swagger-ui/favicon-32x32.png
+                - /api/fskyss/instances/v3/api-docs
+                - /api/fskyss/instances/v3/api-docs/swagger-config
+                - /api/fskyss/instances/v3/api-docs.yaml

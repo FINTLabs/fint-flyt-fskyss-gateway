@@ -82,3 +82,4 @@ C4Component
 - **FskyssMappingService:** maps the order, student, guardians and school, and stores the decision document through the
   `persistFile` callback.
 - **CaseStatusService:** looks up the archive case ID in history-service through the starter's `HistoryClient`.
+- **Swagger UI:** `/api/fskyss/instances/swagger-ui`, public through the exact routes in `novari.flyt.security.public-paths`.
