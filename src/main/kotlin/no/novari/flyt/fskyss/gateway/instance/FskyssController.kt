@@ -46,7 +46,7 @@ class FskyssController(
     )
     @GetMapping("{sourceApplicationInstanceId}/status")
     fun getCaseStatus(
-        @Parameter(description = "The `instance_id` the instance was sent with.", example = "123456789")
+        @Parameter(description = "The `instance_id` the instance was sent with.", example = "p7x2m4")
         @PathVariable sourceApplicationInstanceId: String,
     ): ResponseEntity<CaseStatus> =
         caseStatusService
