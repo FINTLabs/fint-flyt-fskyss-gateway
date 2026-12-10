@@ -21,6 +21,7 @@ spring:
 
 springdoc:
     default-produces-media-type: application/json
+    writer-with-order-by-keys: true
     swagger-ui:
         path: /api/fskyss/instances/swagger-ui
     api-docs:

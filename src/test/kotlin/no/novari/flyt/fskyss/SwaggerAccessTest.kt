@@ -73,6 +73,11 @@ class SwaggerAccessTest {
     }
 
     @Test
+    fun `docs openapi json matches the generated OpenAPI document`() {
+        assertOpenApiFileIsUpToDate(getWithoutToken("$API_BASE/v3/api-docs").contentAsString)
+    }
+
+    @Test
     fun `the API itself still needs a token`() {
         assertThat(getWithoutToken("$API_BASE/instance-1/status").status).isEqualTo(401)
         assertThat(getWithoutToken("$API_BASE/swagger-ui/other.js").status).isEqualTo(401)
