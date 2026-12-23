@@ -2,6 +2,8 @@ package no.novari.flyt.fskyss.gateway.instance
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import io.swagger.v3.oas.annotations.media.Schema
+import jakarta.validation.Valid
+import no.novari.flyt.gateway.instance.validation.constraints.ValidBase64
 import tools.jackson.databind.PropertyNamingStrategies
 import tools.jackson.databind.annotation.JsonNaming
 
@@ -17,6 +19,7 @@ data class FskyssInstance(
     )
     val instanceId: String,
     @field:Schema(description = "The document to archive.")
+    @field:Valid
     val document: Document,
     @field:Schema(description = "The school transport order.")
     val order: Order,
@@ -51,6 +54,7 @@ data class Document(
     @field:Schema(description = "Document category.", example = "document")
     val category: String,
     @field:Schema(description = "File content, Base64-encoded.", example = "Zm9v")
+    @field:ValidBase64
     val contentBase64: String,
 )
 

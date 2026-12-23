@@ -6,10 +6,10 @@ C4 diagrams are in [docs/architecture.md](docs/architecture.md).
 
 ## API
 
-| Method | Path                                                         | Description                                                                               |
-|--------|--------------------------------------------------------------|-------------------------------------------------------------------------------------------|
-| `POST` | `/api/fskyss/instances`                                      | Receives an FSkyss instance (snake_case JSON). `202 Accepted` when it is processed        |
-| `GET`  | `/api/fskyss/instances/{sourceApplicationInstanceId}/status` | The archive case ID of an instance, from history-service. `404` if it is not archived yet |
+| Method | Path                                                         | Description                                                                                                                                    |
+| ------ | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/fskyss/instances`                                      | Receives an FSkyss instance (snake_case JSON). `202 Accepted` when it is processed, `422` for invalid data such as a bad `mime_type` or Base64 |
+| `GET`  | `/api/fskyss/instances/{sourceApplicationInstanceId}/status` | The archive case ID of an instance, from history-service. `404` if it is not archived yet, `502` if history-service fails                      |
 
 Only tokens from FSkyss's NAM client are accepted (`novari.flyt.security.external`, source application
 `FSKYSS`). The client ID is read from `fint.flyt.fskyss.sso.client-id`, loaded from the secret
